@@ -1,0 +1,51 @@
+.book-prose {
+  line-height: 2;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+.book-prose :where(p, ol, ul, blockquote, table, pre) {
+  margin-block: 0.5em;
+}
+.book-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+  line-height: 1.55;
+  margin-block: 0.6em 0.3em;
+  font-size: 1.125em;
+}
+.book-prose h1 {
+  font-size: 1.65em;
+}
+.book-prose h2 {
+  font-size: 1.4em;
+}
+.book-prose ul {
+  list-style: disc;
+  padding-inline-start: 1.6em;
+}
+.book-prose ol {
+  list-style: decimal;
+  padding-inline-start: 1.6em;
+}
+.book-prose blockquote {
+  border-inline-start: 3px solid var(--primary);
+  padding-inline-start: 1em;
+  color: var(--muted-foreground);
+}
+.book-prose a {
+  text-decoration: underline;
+  color: var(--primary);
+}
+.book-prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.book-prose :is(td, th) {
+  border: 1px solid var(--border);
+  padding: 0.25em 0.6em;
+}
+.book-prose :is(th, .selectedCell, code) {
+  background: var(--muted);
+}
+.book-prose pre {
+  white-space: pre-wrap;
+}

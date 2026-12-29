@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/vazirmatn';
+@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  color-scheme: light;
+  --background: #f6f7f9;
+  --foreground: #1d212b;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #4f46e5;
+  --primary-foreground: white;
+  --secondary: #eef0f5;
+  --secondary-foreground: var(--foreground);
+  --muted: #f1f3f6;
+  --muted-foreground: #5e6677;
+  --accent: #eeefff;
+  --accent-foreground: #4940ce;
+  --success: #14714e;
+  --destructive: #b42318;
+  --border: #e5e7eb;
+  --input: #cfd3dd;
+  --ring: var(--primary);
+  --banner: #eef0ff;
+  --art-halo: #dfe3ff;
+  --art-line: #a2a3ce;
+  --art-ink: #31305e;
+  --art-shadow: #5850ac;
+}
+.dark {
+  color-scheme: dark;
+  --background: #15171b;
+  --foreground: #f2f3f7;
+  --card: #202329;
+  --primary: #818cf8;
+  --primary-foreground: #11142a;
+  --secondary: #30343c;
+  --muted: #2b2f37;
+  --muted-foreground: #b2b9c9;
+  --accent: #303456;
+  --accent-foreground: #b6bcff;
+  --success: #70dfb0;
+  --destructive: #ff9c91;
+  --border: #30343c;
+  --input: #505765;
+  --banner: #25293e;
+  --art-halo: #343959;
+  --art-line: #787eaa;
+  --art-ink: #b8c0f6;
+  --art-shadow: #0e1020;
+}
+@theme inline {
+  --color-success: var(--success);
+  --font-sans: 'Vazirmatn Variable', system-ui, sans-serif;
+  --color-banner: var(--banner);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+@layer base {
+  body,
+  header,
+  aside,
+  section,
+  button,
+  input {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      color 0.18s;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  nav a:focus-visible {
+    outline-offset: -3px;
+  }
+  button:not(:disabled),
+  [role='menuitem'],
+  [role='menuitemradio'] {
+    cursor: pointer;
+  }
+  svg.lucide {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drawer {
+  from {
+    transform: translateX(var(--offset));
+  }
+}
+.sheet {
+  --offset: -100%;
+  animation: drawer 0.22s ease-out;
+}
+[dir='rtl'] .sheet {
+  --offset: 100%;
+}
+.pop {
+  animation: reveal 0.16s ease-out;
+}
+.sheet[data-state='closed'],
+.pop[data-state='closed'] {
+  animation-direction: reverse;
+  animation-timing-function: ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
