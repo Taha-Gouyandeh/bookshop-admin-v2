@@ -3,6 +3,10 @@ import { ReactCrop, type PercentCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
 import { useTranslation } from 'react-i18next'
 import { RotateCcw } from 'lucide-react'
+import {
+  acceptsImageHeader,
+  withinImageLimits,
+} from '@/shared/lib/image-header'
 import { Dialog } from './overlays'
 import { Button } from './button'
 
@@ -88,9 +92,28 @@ export default function ImageCropper({
   const source = useRef<HTMLImageElement>(null)
   const preview = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const url = URL.createObjectURL(file)
-    source.current!.src = url
-    return () => URL.revokeObjectURL(url)
+    let disposed = false
+    let url: string | undefined
+    const limit = file.type === 'image/jpeg' ? 1048576 : 30
+    void file
+      .slice(0, limit)
+      .arrayBuffer()
+      .then((header) => {
+        if (disposed || !source.current) return
+        if (!acceptsImageHeader(file.type, header)) {
+          setError(true)
+          return
+        }
+        url = URL.createObjectURL(file)
+        source.current.src = url
+      })
+      .catch(() => {
+        if (!disposed) setError(true)
+      })
+    return () => {
+      disposed = true
+      if (url) URL.revokeObjectURL(url)
+    }
   }, [file])
   const region = image && crop && bounds(image, crop)
   const valid = !!region?.width && !!region.height
@@ -151,7 +174,7 @@ export default function ImageCropper({
         ))}
         <Button
           variant="ghost"
-          disabled={busy}
+          disabled={busy || !image}
           className="ms-auto px-2"
           onClick={() => preset(0)}
         >
@@ -187,10 +210,7 @@ export default function ImageCropper({
             style={{ maxHeight: '46dvh' }}
             onError={() => setError(true)}
             onLoad={({ currentTarget: img }) => {
-              if (
-                img.naturalWidth * img.naturalHeight > 24000000 ||
-                Math.max(img.naturalWidth, img.naturalHeight) > 8192
-              ) {
+              if (!withinImageLimits(img.naturalWidth, img.naturalHeight)) {
                 setError(true)
                 return
               }

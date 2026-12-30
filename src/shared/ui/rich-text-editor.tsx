@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -54,6 +54,7 @@ export default function RichTextEditor({
 }) {
   const { t } = useTranslation()
   const [link, setLink] = useState<string>()
+  const content = useMemo(() => cleanHtml(initial), [initial])
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -62,7 +63,7 @@ export default function RichTextEditor({
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       TableKit,
     ],
-    content: cleanHtml(initial),
+    content,
     textDirection: 'auto',
     shouldRerenderOnTransaction: true,
     editorProps: {

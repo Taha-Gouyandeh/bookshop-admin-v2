@@ -9,11 +9,13 @@ import {
   type Product,
   type Media,
 } from './api'
-export function useProduct(id: string) {
+export function useProduct(id: string, editing = false) {
   return useQuery({
     queryKey: productKeys.detail(id),
     queryFn: ({ signal }) => products.detail(id, signal),
     enabled: !!id,
+    refetchOnWindowFocus: !editing,
+    refetchOnReconnect: !editing,
     networkMode: 'always',
   })
 }

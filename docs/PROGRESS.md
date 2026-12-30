@@ -102,3 +102,39 @@ This phase replaces the disabled login preview and public shell described in Pha
 - [x] Pass Prettier, ESLint, strict TypeScript and the static Vite production build. All 43 Vitest and 25 Chrome Playwright tests passed, including existing authentication and shell regression tests. Tests use synthetic data and mocked API responses.
 - [x] Verify catalog layouts at 1440, 1024, 768 and 375 pixels in Persian and English, light and dark. No document-level horizontal overflow was detected. Save 24 [catalog screenshots](../screenshots/) at 1440 and 375 pixels outside dist.
 - [ ] Verify currency, pagination metadata, branch membership, ancestry, name-search semantics, status transitions, publisher dependency errors and permission identifiers against authorized NestJS evidence. B2 remains unused. Product creation is still a development destination. No backend or legacy project changes were made.
+
+## Phase 6 — Product and media management
+
+The product implementation supersedes Phase 5's development destination. The existing navigation paths and authenticated browser client remain in use.
+
+- [x] Deliver list, create, detail and edit routes, including confirmed status changes, server pagination and name search, URL state, hierarchical category selection and prefill, publisher and rate selection, pricing modes and placement codes. Use React Hook Form and Zod for the draft, with navigation protection and error recovery.
+- [x] Implement T1–T5 and M1 against the legacy client evidence. Preserve inactive status on edit. See [API contracts](API_CONTRACTS.md) for wire types and [migration](MIGRATION_PLAN.md) for coverage.
+- [x] Add queued image selection, free and fixed cropping, actual Canvas encoding, original-file uploads, progress, cancellation, retry and ordered relationship edits. Reject unsupported and oversized headers before decode and validate decoded dimensions.
+- [x] Add lazy HTML editing, bilingual formatting controls, sanitized rendering and table support. See [design system](DESIGN_SYSTEM.md) for normalization and compatibility limits.
+- [x] Pass ESLint, Prettier, strict TypeScript, 68 Vitest tests and the Vite static production build. No dependency reinstall was required on resumption.
+- [ ] Verify approved NestJS responses, status and price semantics, concurrent edits, media limits, retention, HTML policies, permissions and representative legacy descriptions. No production mutations were used.
+
+### Dependencies and bundle impact
+
+Phase 6 added react-image-crop 12.0.1, DOMPurify 3.5.2 and Tiptap 3.35.3 packages for core, pm, react, starter-kit, extension-table and extension-text-align. The editor loads on form routes and the cropper loads after file selection.
+
+Using Node gzipSync independently per built asset, initial JavaScript referenced by index.html grew from 223,816 to 227,202 bytes. Total JavaScript grew from 294,683 to 475,836 bytes. The editor chunk accounts for 145,815 bytes and cropper JavaScript for 5,266 bytes. Initial CSS grew from 7,741 to 8,323 bytes. These measurements exclude fonts and HTTP overhead.
+
+### Verification record
+
+- The component test mounts Tiptap with Persian text and a legacy table. It checks sanitized HTML output, alignment, paragraph direction, a relative link and a merged cell. Image header tests cover PNG, JPEG, WebP and resource bounds.
+- Before interruption, the mocked Chrome run passed the product list, editing, creation and media tests. The upload test decoded the actual multipart file. A 1600 × 800 PNG produced an 800 × 800 selection with the expected color and transparency. Retry sent identical bytes and the original-file option matched the original bytes.
+- [ ] Rerun the full Playwright suite on the final build. The sandbox blocked local Vite preview and two automatic approval reviews timed out. The previous run left 18 of 24 [screenshots](../screenshots/) covering all six views. English light at 375 px remains pending. Use `CAPTURE_PRODUCTS=missing PLAYWRIGHT_CHANNEL=chrome pnpm test:e2e --workers=3` to preserve existing screenshots.
+
+## Catalog response validation regression
+
+- Reproduced invalidResponse for C1, B1 and T1 with full JSON pages containing digit-string pagination. Before the fix, all three mocked Query calls failed in shared/api/catalog.ts. The legacy converter copied these values directly. Validation now normalizes only the three pagination counts, preserving record validation and HTTP caching.
+- Inspected parsed Axios responses with a synthetic adapter and mounted the publisher table for initial and repeated reads. Added a Chrome loopback ETag test in e2e/revalidation.spec.ts, independent of Playwright request routing. No change to HTTP status handling, Axios interceptors or TanStack Query caching.
+- Passed 75 Vitest tests, ESLint, Prettier, strict TypeScript and the static build. Catalog validation failures in development report field paths and issue codes without response values.
+- Pending evidence includes the affected authenticated response and a Chrome run of the HTTP revalidation test. The sandbox blocked network resolution and local preview. Automatic permission reviews timed out on both attempts for each check. The fixture reproduces one concrete incompatibility and does not establish which field failed in the user's browser.
+
+## Product response regression
+
+The supplied product list confirms digit-string prices and mixed pagination. Replaying a reduced fixture before the fix produced invalid_type at data.0.price and data.1.price. A representative single-product envelope failed at data.price. Only the product response price schema changed. All 92 Vitest tests passed, including list and detail rendering and invalid-price rejection. ESLint, Prettier, strict TypeScript and the static build passed.
+
+All 10 product Playwright tests passed in Chrome against the production build with mocked responses. The list and detail checks assert the formatted value of a digit-string price.

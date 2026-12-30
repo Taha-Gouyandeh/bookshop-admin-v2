@@ -108,3 +108,39 @@ The authenticated client in src/shared/api/client.ts sends the following 13 oper
 - Pricing reads retain strings and also tolerate safe nonnegative integer amounts, consistent with the legacy edit form converting values to strings. Editing uses digit strings without floating-point parsing. Persian and Arabic-Indic digits map to ASCII. Group separators are display-only. Invalid pasted decimal, signed or grouped inputs fail validation. Legacy minimum lengths of two characters for size and two digits for each amount are enforced.
 - The legacy locale dictionaries include a Toman label. No pricing call, form or converter proves the backend monetary unit. Until the backend owner confirms it, show grouped base values without a Rial or Toman suffix.
 - Feature-specific query keys include the parameters used on the wire. Category writes invalidate the category family because a changed name or status can occur in multiple ancestor and branch responses. Publisher writes invalidate publisher lists. Pricing writes invalidate the list and the edited detail when applicable. HTTP 403 never triggers renewal. Ambiguous writes trigger reconciliation without automatic replay.
+
+## Phase 6 — Product and media adapters
+
+The following operations are implemented in `src/features/products/api.ts`. Synthetic browser fixtures exercise the legacy client shapes. The original endpoint checklist remains open for approved NestJS evidence.
+
+|ID|Client operation|Serialization and response handling|
+|---|---|---|
+|T1|products.list|GET /product/admin with page, per_page and optional name. Use body.data, current_page, per_page and total. No sort or other filters.|
+|T2|products.detail|GET /product/admin/:id. Require a matching string ID in body.data. Read category as an ordered path, content as an ordered array, publisher and pricing as objects. Confirm relation completeness and ordering.|
+|T3|products.create|POST /product/admin with Book fields above. Read body.data.id for the destination. No status is sent.|
+|T4|products.edit|PATCH /product/admin/:id with Book plus the loaded status. Navigate using the known ID. The legacy hardcoded active value is a defect. Omission is unverified. Block edits when status or pricing mode is absent.|
+|T5|products.toggle|PATCH /product/admin/status/:id without a body. Confirm the change and invalidate product queries. No response payload is assumed.|
+|M1|products.upload|POST /content with one FormData field named file. Let the browser generate the multipart boundary. Read body.data.id and path, with optional created_at. Resolve the legacy uploads/ path against the configured API origin.|
+
+### Write behavior
+
+- Send HTML in description, EN or FA in language and a digit string in publish_date. Preserve the entered year without calendar conversion. Require explicit year input for new books instead of prepopulating the old hardcoded year.
+- Resolve publisher_id, pricing_id and category_id from the selection. Use the final category in the legacy path. The shortcut reads categoryId and categoryName. Only the ID goes on the wire. The publisher picker searches the first 50 results for each term. Search more specifically for other records.
+- Send numeric paper_count, amount and offer. Codes 0, 1, 3, 4 and 5 refer to no placement, special recommendation, homepage recommendations, large homepage image and header. These values never participate in arithmetic.
+- Keep pricing_id in both modes. Initial automatic price is numeric zero. Changing mode resets price to zero. An untouched automatic edit retains its loaded price. The legacy create wrapper forwards typed manual price as a digit string. Edit sends numeric price. The client minimum for manual pricing is 1000. No currency conversion or computed book price is applied.
+- Preserve content_ids order, replacing only the selected entry after successful upload. Removing an image only changes the draft relationship. No deletion endpoint is known. Cancellation cannot guarantee server rollback. A retry after an ambiguous failure may create an orphan. Uploads use a two-minute client timeout and explicit retry.
+- Confirm accepted types and bounds, multipart restrictions, public image paths, orphan retention, price units, HTML policy, ID and relation shapes, required status, concurrent edit behavior and permission identifiers with authorized evidence. No concurrency token or conditional update contract is known.
+
+## Paginated response compatibility
+
+C1, B1 and T1 share `pageSchema`. The client accepts JSON safe integers or ASCII digit strings for current_page, per_page and total, normalizing only these fields to numbers. Page and page size must be positive. Total may be zero. Reject missing fields, nulls, booleans, empty strings, fractions, negatives, exponents, unsafe integers and invalid rows. The earlier numeric-only description records the initial client assumption. String-valued metadata is covered by synthetic fixtures and still needs confirmation for the reported live response.
+
+The legacy pagination converter copies those fields without validation. Both clients unwrap Axios response.data once. Neither explicitly accepts a raw HTTP 304. Browser-managed conditional GETs can appear as 304 on the wire and deliver a complete representation to Axios. Zod examines the parsed body after the transport succeeds. A raw rejected 304 takes the request failure path, not the schema failure path. Do not change ETag behavior or cache bodies in an interceptor.
+
+The development console reports up to five catalog schema paths and issue codes on validation failure. It omits response values, server messages, headers and request configuration. Obtain the affected route and a redacted field/type example before broadening any other contract.
+
+### Product price response correction (T1 and T2)
+
+In the supplied T1 page, current_page is a digit string, per_page and total are numbers, and all ten top-level product prices are digit strings. Nested pricing.price and pricing.bookbinding_price are numbers. Offer, stock and paper count are numeric, is_auto_price is boolean and publish_date is a year string. The legacy converter passes item.price through despite its numeric DTO annotation.
+
+The shared product read schema preserves numeric prices and unsigned ASCII digit strings, including zero, without conversion. Existing null and omitted price handling remains intact. T2 uses the same schema with a single data object. Its string-price case was tested using a representative T1 record in the legacy T2 envelope. Write serialization and all other validators are unchanged.

@@ -71,5 +71,28 @@ The following checks represent client implementation and mocked verification. Th
 
 - [x] Add manual server tables, URL state, column visibility, ellipses, keyboard controls, responsive rows, searchable pickers and localized states.
 - [ ] Verify list membership, hierarchy depth, paging types, status transitions, publisher constraints, currency and permission mappings against approved NestJS evidence.
-- [ ] Complete /product/new separately. The category shortcut passes the verified prefill query keys to the development notice. No product write occurs.
+- [x] Phase 6 connects /product/new to the category shortcut and submits the selected category ID.
 - [ ] Revisit B2 if a separate publisher detail workflow is approved.
+
+## Phase 6 — Client implementation checklist
+
+These checks track client delivery and mocked verification separately from the release checks above.
+
+|Client|Route|Implementation and API IDs|
+|---|---|---|
+|[x]|/product|features/products/list.tsx uses T1, T5, the shared manual table, URL-backed search and paging, cover thumbnails and row navigation.|
+|[x]|/product/new|features/products/form.tsx uses C1, C2, B1, P1, M1 and T3. Includes category prefill, hierarchy navigation, both pricing modes, placement codes, media, HTML and draft protection.|
+|[x]|/product/info/:id|features/products/detail.tsx uses T2 and T5. Includes gallery, metadata, pricing, stock, status, sanitized HTML and edit navigation.|
+|[x]|/product/edit/:id|The shared form uses T2, C1, C2, B1, P1, M1 and T4. Preserves inactive status and ordered image IDs, supports replacement, removal and retry, and returns to detail.|
+
+- [x] Replace the legacy crop preview with percentage selection and actual source-resolution Canvas output. Verify the parsed multipart file and the original-file alternative.
+- [x] Replace CKEditor with lazy Tiptap and maintain an HTML boundary. Test links, tables, Persian text, formatting and sanitation.
+- [ ] Obtain approved request and response examples for T1–T5 and M1. Compare representative stored CKEditor documents and image files. Verify status preservation under concurrent changes and the handling of unreferenced uploads before release.
+
+### Catalog regression checks
+
+- [x] C1, B1 and T1 share validated integer pagination normalization. Cover number and digit-string metadata, null optional relations, extra fields, malformed records and repeated Query reads.
+- [x] Check C2, pricing, product detail, uploads and authentication for shared pagination parsing. These use separate shapes. Retain their independent validation.
+- [ ] Compare the failing endpoint's redacted Axios shape and rejected field paths against approved runtime evidence.
+
+- [x] T1 and T2 product price compatibility. Validate top-level digit strings independently of nested pricing, render formatted prices on list and detail, and preserve the existing edit payload type.

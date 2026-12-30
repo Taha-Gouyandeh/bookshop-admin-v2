@@ -105,10 +105,12 @@ function Picker({
         <Button
           variant="outline"
           aria-label={label}
-          className="w-full justify-between"
+          className="h-auto min-h-11 w-full justify-between py-2 text-start"
         >
-          {value?.label ?? t('selectOption')}
-          <ChevronsUpDown />
+          <bdi className="min-w-0 wrap-anywhere">
+            {value?.label ?? t('selectOption')}
+          </bdi>
+          <ChevronsUpDown className="shrink-0" />
         </Button>
       }
     >

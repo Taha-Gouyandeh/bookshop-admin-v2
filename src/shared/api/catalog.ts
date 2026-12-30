@@ -4,12 +4,23 @@ import { ApiError, normalizeError } from './transport'
 export const recordId = z.string().min(1)
 export const timestamp = z.string().nullish()
 export type ListParams = { page: number; per_page: number; name: string }
+// Accept only unsigned decimal strings alongside JSON numbers. Broad
+// coercion would turn null, false and empty strings into a valid total of 0.
+const pageInteger = z.union([
+  z.number(),
+  z
+    .string()
+    .regex(/^[0-9]+$/)
+    .transform(Number),
+])
+const pagePosition = pageInteger.pipe(z.int().positive())
+
 export function pageSchema<T extends z.ZodType>(item: T) {
   return z.object({
     data: z.array(item),
-    current_page: z.number().int().positive(),
-    per_page: z.number().int().positive(),
-    total: z.number().int().nonnegative(),
+    current_page: pagePosition,
+    per_page: pagePosition,
+    total: pageInteger.pipe(z.int().nonnegative()),
   })
 }
 export function decode<T extends z.ZodType>(
@@ -17,7 +28,19 @@ export function decode<T extends z.ZodType>(
   raw: unknown,
 ): z.output<T> {
   const result = schema.safeParse(raw)
-  if (!result.success) throw new ApiError('invalidResponse')
+  if (!result.success) {
+    // Report schema paths only. Zod messages and inputs can contain private values.
+    if (import.meta.env.DEV) {
+      console.warn(
+        'Invalid catalog response',
+        result.error.issues.slice(0, 5).map(({ path, code }) => ({
+          field: path.join('.') || '(body)',
+          code,
+        })),
+      )
+    }
+    throw new ApiError('invalidResponse')
+  }
   return result.data
 }
 export function pathId(id: string) {

@@ -32,7 +32,7 @@ const product = z.object({
   amount: z.number().nullish(),
   paper_count: z.number().nullish(),
   offer: z.number().nullish(),
-  price: z.number().nullish(),
+  price: z.union([z.number(), z.string().regex(/^[0-9]+$/)]).nullish(),
   is_auto_price: z.boolean().nullish(),
   publisher: named.nullish(),
   category: z.array(named).nullish(),

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { test, expect, identity } from './fixture'
 import type { Page } from '@playwright/test'
 
@@ -41,7 +42,7 @@ const books = titles.map((title, i) => ({
   pricing,
   category,
   amount: 18 + i,
-  price: 148000 + i * 7000,
+  price: String(148000 + i * 7000),
   paper_count: 240,
   author_name: ['نیلوفر مهر', 'آرش بهار', 'سارا نوری'][i % 3],
   offer: 3,
@@ -178,6 +179,7 @@ test('search, page, detail, status and return to preserved list', async ({
 }) => {
   const state = await setup(page)
   await page.goto('/product')
+  await expect(page.getByRole('table')).toContainText('148,000')
   await page.getByRole('searchbox').fill('خانه')
   await expect(page).toHaveURL(/name=/)
   await button(page, 'Next page').click()
@@ -186,6 +188,7 @@ test('search, page, detail, status and return to preserved list', async ({
     .toEqual({ name: 'خانه', page: '2', per_page: '10' })
   await page.getByRole('link', { name: titles[0]! }).click()
   await expect(page.locator('.book-prose strong')).toHaveText('امید و دوستی')
+  await expect(page.locator('main dl')).toContainText('148,000')
   await button(page, 'Activate').click()
   await page
     .getByRole('alertdialog')
@@ -359,18 +362,11 @@ for (const [locale, theme, width] of [
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBeLessThanOrEqual(width)
-        if (process.env.CAPTURE_PRODUCTS)
+        const path = `screenshots/product-${name}-${locale}-${theme}-${width}.png`
+        const capture = process.env.CAPTURE_PRODUCTS
+        if (capture && (capture !== 'missing' || !existsSync(path)))
           await page.screenshot({
-            path:
-              'screenshots/product-' +
-              name +
-              '-' +
-              locale +
-              '-' +
-              theme +
-              '-' +
-              width +
-              '.png',
+            path,
             fullPage: !['crop', 'editor'].includes(name),
             animations: 'disabled',
           })
@@ -419,16 +415,85 @@ for (const [locale, theme, width] of [
         canvas.getContext('2d')!.drawImage(img, 0, 0)
         return canvas.toDataURL().split(',')[1]!
       }, svg)
-      await page
-        .locator('input[type=file]')
-        .setInputFiles({
-          name: 'cover.png',
-          mimeType: 'image/png',
-          buffer: Buffer.from(data, 'base64'),
-        })
+      await page.locator('input[type=file]').setInputFiles({
+        name: 'cover.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(data, 'base64'),
+      })
       await button(page, '3:4').click()
       await expect(page.locator('canvas')).toBeVisible()
       await shot('crop')
     },
   )
 }
+
+test('editing HTML retains links and merged cells, rejects unsafe URLs and saves explicit direction and alignment', async ({
+  page,
+}) => {
+  const state = await setup(page)
+  await page.route('https://api.mahdibookshop.com/product/admin/1', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: {
+            data: {
+              ...books[0],
+              description:
+                description +
+                '<figure class="table"><table><tbody><tr><td colspan="2">Merged</td></tr><tr><td>A</td><td>B</td></tr></tbody></table></figure><p onclick="alert(1)">Final line</p>',
+            },
+          },
+        })
+      : route.fallback(),
+  )
+  await page.goto('/product/edit/1')
+  await page.locator('.tiptap').getByText('Final line').click()
+  await button(page, 'Right to left').click()
+  await button(page, 'Center').click()
+  await page.keyboard.press('End')
+  await button(page, 'Link address').click()
+  const link = page.getByRole('dialog').getByRole('textbox')
+  await link.fill('javascript:alert(1)')
+  await expect(button(page, 'Confirm')).toBeDisabled()
+  await link.fill('https://example.org/new')
+  await button(page, 'Confirm').click()
+  await expect(
+    page.locator('.tiptap a[href="https://example.org/new"]'),
+  ).toBeVisible()
+  await page.locator('#mode').selectOption('false')
+  await page.locator('#price').fill('۱۲۳۴۵')
+  await button(page, 'Save').click()
+  await expect.poll(() => state.writes.length).toBe(1)
+  const payload = state.writes[0] as { description: string }
+  expect(payload).toMatchObject({
+    price: 12345,
+    status: 'inactive',
+    is_auto_price: false,
+  })
+  expect(payload.description).toMatch(
+    /<p[^>]*dir="rtl"[^>]*text-align: center[^>]*>Final line|<p[^>]*text-align: center[^>]*dir="rtl"[^>]*>Final line/,
+  )
+  expect(payload.description).toContain('href="https://example.org/books"')
+  expect(payload.description).toContain('href="https://example.org/new"')
+  expect(payload.description).toContain('colspan="2"')
+  expect(payload.description).not.toMatch(/onclick|javascript:/)
+})
+test('invalid images stay local and discarding a draft cancels navigation protection', async ({
+  page,
+}) => {
+  const state = await setup(page)
+  await page.goto('/product/new')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'invalid.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('<svg></svg>'),
+  })
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await expect(button(page, 'Upload original')).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await page.locator('#title').fill('Unsaved product')
+  await button(page, 'Cancel').click()
+  await button(page, 'Discard').click()
+  await expect(page).toHaveURL(/\/product$/)
+  expect(state.writes).toEqual([])
+  expect(state.images).toEqual([])
+})

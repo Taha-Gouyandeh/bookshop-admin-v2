@@ -69,9 +69,16 @@ function Section({
 export function Component() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
-  const detail = useProduct(id)
-  if (id && !detail.data && detail.isPending) return <Loading />
-  if (id && (!detail.data?.status || detail.data.is_auto_price == null))
+  const detail = useProduct(id, true)
+  if (
+    id &&
+    (detail.isPending || (!detail.isFetchedAfterMount && detail.isFetching))
+  )
+    return <Loading />
+  if (
+    id &&
+    (detail.error || !detail.data?.status || detail.data.is_auto_price == null)
+  )
     return (
       <ErrorState
         retry={() => void detail.refetch()}
